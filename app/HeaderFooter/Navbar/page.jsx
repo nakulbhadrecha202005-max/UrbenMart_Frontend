@@ -89,7 +89,7 @@ export default function EcommerceNavbar() {
   const handleLogout = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:5000/logout",
+        "https://urbenmart-backend.onrender.com/logout",
         {},
         { withCredentials: true },
       );
@@ -370,7 +370,9 @@ export default function EcommerceNavbar() {
                           className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
                         >
                           <span className="material-icons en-dropdown-icon text-[18px]">
-                            {item.label === "Home" ? "home" : "admin_panel_settings"}
+                            {item.label === "Home"
+                              ? "home"
+                              : "admin_panel_settings"}
                           </span>
                           {item.label}
                         </Link>
@@ -412,7 +414,9 @@ export default function EcommerceNavbar() {
                       )}
 
                       <Link
-                        href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"}
+                        href={
+                          isLoggedIn ? "/User_Profile" : "/User_Profile/Login"
+                        }
                         onClick={() => setMobileMoreOpen(false)}
                         className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
                       >
@@ -498,10 +502,31 @@ export default function EcommerceNavbar() {
 
         {/* ---------- Mobile bottom quick links ---------- */}
         <nav className="en-bottombar md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around py-1.5">
-          <QuickLink href="/" icon="home" label="Home" active={pathname === "/"} />
-          <QuickLink href="/Admin" icon="admin_panel_settings" label="Admin" active={pathname?.startsWith("/Admin")} />
-          <QuickLink href="/Add__to_Cart" icon="shopping_cart" label="Cart" badge={2} active={pathname === "/Add__to_Cart"} />
-          <QuickLink href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"} icon="person" label="Profile" active={pathname?.startsWith("/User_Profile")} />
+          <QuickLink
+            href="/"
+            icon="home"
+            label="Home"
+            active={pathname === "/"}
+          />
+          <QuickLink
+            href="/Admin"
+            icon="admin_panel_settings"
+            label="Admin"
+            active={pathname?.startsWith("/Admin")}
+          />
+          <QuickLink
+            href="/Add__to_Cart"
+            icon="shopping_cart"
+            label="Cart"
+            badge={2}
+            active={pathname === "/Add__to_Cart"}
+          />
+          <QuickLink
+            href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"}
+            icon="person"
+            label="Profile"
+            active={pathname?.startsWith("/User_Profile")}
+          />
         </nav>
       </div>
     </>

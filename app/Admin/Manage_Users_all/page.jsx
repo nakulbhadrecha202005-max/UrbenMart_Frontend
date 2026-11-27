@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-const API = "http://localhost:5000/admin_managements";
+const API = "https://urbenmart-backend.onrender.com/admin_managements";
 
 export default function User_Management() {
   const [Users, setUsers] = useState([]);
@@ -121,9 +121,13 @@ export default function User_Management() {
           confirmPassword: FormData.confirmPassword,
           //   role: FormData.role,
         };
-        await axios.post(`http://localhost:5000/auth/signup_user`, signupData, {
-          withCredentials: true,
-        });
+        await axios.post(
+          `https://urbenmart-backend.onrender.com/auth/signup_user`,
+          signupData,
+          {
+            withCredentials: true,
+          },
+        );
 
         setMessage("User added successfully");
       }

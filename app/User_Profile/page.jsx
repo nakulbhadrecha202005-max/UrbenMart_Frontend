@@ -43,9 +43,9 @@ export default function UserProfilePage() {
     try {
       setLoggingOut(true);
       const res = await axios.post(
-        "http://localhost:5000/logout",
+        "https://urbenmart-backend.onrender.com/logout",
         {},
-        { withCredentials: true }
+        { withCredentials: true },
       );
       if (res.data?.success) {
         queryClient.removeQueries({ queryKey: ["checkAuth"] });
@@ -143,12 +143,12 @@ export default function UserProfilePage() {
   const role = user.role || "user";
   const createdAt = user.createdAt ? formatDate(user.createdAt) : "Member";
   const userId = user._id ? String(user._id) : "N/A";
-  const isAdmin = role.toLowerCase() === "admin" || role.toLowerCase() === "superadmin";
+  const isAdmin =
+    role.toLowerCase() === "admin" || role.toLowerCase() === "superadmin";
 
   return (
     <main className="min-h-screen bg-[#f4f7fa] py-8 sm:py-12 px-4 sm:px-6 lg:px-8 text-slate-800">
       <div className="max-w-5xl mx-auto space-y-6">
-
         {/* ── Top Hero / Profile Banner ── */}
         <div className="bg-gradient-to-r from-[#3a405a] via-[#2f354b] to-[#222636] text-white rounded-3xl p-6 sm:p-10 shadow-xl border border-slate-700/50 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden">
           <div className="flex items-center gap-4 sm:gap-6 relative z-10">
@@ -197,7 +197,9 @@ export default function UserProfilePage() {
                 href="/Admin"
                 className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs font-bold text-[#6d3d14] bg-[#f2b79f] hover:brightness-105 active:scale-95 transition-all shadow-md flex items-center justify-center gap-1.5"
               >
-                <span className="material-icons text-base">admin_panel_settings</span>
+                <span className="material-icons text-base">
+                  admin_panel_settings
+                </span>
                 Admin Panel
               </Link>
             )}
@@ -214,7 +216,6 @@ export default function UserProfilePage() {
 
         {/* ── Main Details Grid ── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-
           {/* Card 1: Personal Information */}
           <div className="md:col-span-2 bg-white rounded-3xl p-6 sm:p-8 shadow-md border border-slate-200 space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -424,9 +425,7 @@ export default function UserProfilePage() {
               <span>Account session authenticated & secured</span>
             </div>
           </div>
-
         </div>
-
       </div>
     </main>
   );
