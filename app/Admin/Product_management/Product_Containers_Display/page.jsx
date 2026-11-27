@@ -9,7 +9,7 @@ import Order_Confirm from "@/app/Order_Confirm/page";
 import Link from "next/link";
 import { Suspense } from "react";
 
-function Product_Containers_Display() {
+function Product_Containers_Display_2() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
@@ -783,7 +783,7 @@ function Product_Containers_Display() {
 export default function Product_Containers_Display() {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <Product_Containers_Display />
+      <Product_Containers_Display_2 />
     </Suspense>
   );
 }
