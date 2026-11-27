@@ -7,7 +7,9 @@ import { useSearchParams } from "next/navigation";
 import { Fetch_Products, checkAuth } from "../../../API/page";
 import Order_Confirm from "@/app/Order_Confirm/page";
 import Link from "next/link";
-const Product_Containers_Display = () => {
+import { Suspense } from "react";
+
+function Product_Containers_Display() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
 
@@ -777,6 +779,11 @@ const Product_Containers_Display = () => {
       )}
     </div>
   );
-};
-
-export default Product_Containers_Display;
+}
+export default function Product_Containers_Display() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <Product_Containers_Display />
+    </Suspense>
+  );
+}
