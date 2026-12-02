@@ -38,12 +38,14 @@ export default function UserProfilePage() {
   const user = authData?.user || authData?.data || null;
   const isAuthenticated = !!user;
 
+  console.log(authData?.user);
+
   // Handle logout
   const handleLogout = async () => {
     try {
       setLoggingOut(true);
       const res = await axios.post(
-        "https://urbenmart-backend.onrender.com/logout",
+        "http://localhost:5000/logout",
         {},
         { withCredentials: true },
       );
@@ -251,19 +253,6 @@ export default function UserProfilePage() {
                 </p>
               </div>
 
-              {/* Full Name */}
-              <div className="bg-[#f8fafc] rounded-2xl p-4 border border-slate-100">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
-                  Full Name
-                </span>
-                <p className="text-sm font-bold text-[#3a405a] flex items-center gap-2">
-                  <span className="material-icons text-base text-[#aec5eb]">
-                    person_outline
-                  </span>
-                  {fullName}
-                </p>
-              </div>
-
               {/* Email Address */}
               <div className="bg-[#f8fafc] rounded-2xl p-4 border border-slate-100">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
@@ -330,90 +319,131 @@ export default function UserProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Link
-                  href="/My_Orders"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
-                      shopping_bag
-                    </span>
-                    <span className="text-xs font-bold text-[#3a405a]">
-                      My Orders
-                    </span>
-                  </div>
-                  <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
-                    arrow_forward_ios
-                  </span>
-                </Link>
+                {authData?.user?.role === "user" ? (
+                  // GENERAL USER LINKS
+                  <>
+                    <Link
+                      href="/My_Orders"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          shopping_bag
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          My Orders
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
 
-                <Link
-                  href="/Track_Order"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
-                      local_shipping
-                    </span>
-                    <span className="text-xs font-bold text-[#3a405a]">
-                      Track Orders
-                    </span>
-                  </div>
-                  <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
-                    arrow_forward_ios
-                  </span>
-                </Link>
+                    <Link
+                      href="/Track_Order"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          local_shipping
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          Track Orders
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
 
-                <Link
-                  href="/Add__to_Cart"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
-                      shopping_cart
-                    </span>
-                    <span className="text-xs font-bold text-[#3a405a]">
-                      Shopping Cart
-                    </span>
-                  </div>
-                  <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
-                    arrow_forward_ios
-                  </span>
-                </Link>
+                    <Link
+                      href="/Add__to_Cart"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          shopping_cart
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          Shopping Cart
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
 
-                <Link
-                  href="/Wishlist"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
-                      favorite
-                    </span>
-                    <span className="text-xs font-bold text-[#3a405a]">
-                      Wishlist
-                    </span>
-                  </div>
-                  <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
-                    arrow_forward_ios
-                  </span>
-                </Link>
+                    <Link
+                      href="/Wishlist"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          favorite
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          Wishlist
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
 
-                <Link
-                  href="/Components/HelpCenter"
-                  className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
-                      help_outline
+                    <Link
+                      href="/Components/HelpCenter"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          help_outline
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          Help Center
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
+
+                    {/* EDIT PROFILE */}
+                    <Link
+                      href="/Edit_userProfile"
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                          edit
+                        </span>
+                        <span className="text-xs font-bold text-[#3a405a]">
+                          Edit Profile
+                        </span>
+                      </div>
+                      <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                        arrow_forward_ios
+                      </span>
+                    </Link>
+                  </>
+                ) : ["admin", "super_admin"].includes(authData?.user?.role) ? (
+                  // ADMIN AND SUPER ADMIN - EDIT PROFILE ONLY
+                  <Link
+                    href="/Edit_userProfile"
+                    className="flex items-center justify-between p-3 rounded-xl hover:bg-[#f8fafc] transition-colors group border border-slate-100"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="material-icons text-lg text-[#3a405a] group-hover:text-[#6d3d14]">
+                        edit
+                      </span>
+                      <span className="text-xs font-bold text-[#3a405a]">
+                        Edit Profile
+                      </span>
+                    </div>
+                    <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
+                      arrow_forward_ios
                     </span>
-                    <span className="text-xs font-bold text-[#3a405a]">
-                      Help Center
-                    </span>
-                  </div>
-                  <span className="material-icons text-sm text-slate-400 group-hover:translate-x-0.5 transition-transform">
-                    arrow_forward_ios
-                  </span>
-                </Link>
+                  </Link>
+                ) : null}
               </div>
             </div>
 

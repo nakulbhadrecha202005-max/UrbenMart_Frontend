@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api_url = axios.create({
-  baseURL: "https://urbenmart-backend.onrender.com",
+  baseURL: "http://localhost:5000",
   withCredentials: true,
 });
 
@@ -311,6 +311,49 @@ export async function Customer_Update_Order({ id, data }) {
 //         throw new Error(error.response?.data?.message || "Failed to fetch wishlist products");
 //     }
 // }
+
+const SIZE_CATEGORIES = [
+  "cloths",
+  "clothes",
+  "clothing",
+  "fashion",
+  "apparel",
+  "footware",
+  "footwear",
+];
+
+export function isSizeRequiredForProduct(product) {
+  if (!product) return false;
+  if (Array.isArray(product.sizes) && product.sizes.length > 0) return true;
+  const cat = (product.category || "").toLowerCase().trim();
+  if (!cat) return false;
+  return (
+    SIZE_CATEGORIES.includes(cat) ||
+    SIZE_CATEGORIES.includes("cloth") ||
+    SIZE_CATEGORIES.includes("clothes") ||
+    SIZE_CATEGORIES.includes("cloths") ||
+    SIZE_CATEGORIES.includes("clothing") ||
+    SIZE_CATEGORIES.includes("fashion") ||
+    SIZE_CATEGORIES.includes("apparel") ||
+    SIZE_CATEGORIES.includes("garment") ||
+    SIZE_CATEGORIES.includes("wear") ||
+    SIZE_CATEGORIES.includes("footwear") ||
+    SIZE_CATEGORIES.includes("footware") ||
+    SIZE_CATEGORIES.includes("shoe") ||
+    SIZE_CATEGORIES.includes("shoes")
+  );
+}
+
+export function getAvailableSizes(product) {
+  if (Array.isArray(product?.sizes) && product.sizes.length > 0) {
+    return product.sizes;
+  }
+  const cat = (product?.category || "").toLowerCase().trim();
+  if (cat.includes("footw")) {
+    return ["6", "7", "8", "9", "10", "11"];
+  }
+  return ["S", "M", "L", "XL", "XXL"];
+}
 
 export default function ApiPage() {
   return null;

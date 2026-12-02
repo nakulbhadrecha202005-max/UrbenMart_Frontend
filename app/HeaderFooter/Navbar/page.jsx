@@ -86,10 +86,12 @@ export default function EcommerceNavbar() {
   });
   const isLoggedIn = !!authData?.user;
 
+  console.log("Auth Data : ", authData?.user?.role);
+
   const handleLogout = async () => {
     try {
       const response = await axios.post(
-        "https://urbenmart-backend.onrender.com/logout",
+        "http://localhost:5000/logout",
         {},
         { withCredentials: true },
       );
@@ -209,34 +211,78 @@ export default function EcommerceNavbar() {
 
               {/* Desktop nav links */}
               <nav className="hidden md:flex items-center gap-6 ml-4">
-                {NAV_LINKS.map((link) => (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className="en-link text-sm font-medium"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                {isLoggedIn && (
-                  <Link
-                    href="/My_Orders"
-                    className="en-link text-sm font-medium"
-                  >
-                    My Orders
-                  </Link>
+                {["admin", "super_admin"].includes(authData?.user?.role) ? (
+                  // ADMIN AND SUPER ADMIN
+                  <>
+                    <Link href="/Admin" className="en-link text-sm font-medium">
+                      Admin
+                    </Link>
+
+                    <Link
+                      href="/Admin/Category_Management"
+                      className="en-link text-sm font-medium"
+                    >
+                      Category Management
+                    </Link>
+
+                    <Link
+                      href="/Admin/Product_management"
+                      className="en-link text-sm font-medium"
+                    >
+                      Product Management
+                    </Link>
+
+                    <Link
+                      href="/Admin/Manage_Users_all"
+                      className="en-link text-sm font-medium"
+                    >
+                      Manage Users
+                    </Link>
+                  </>
+                ) : (
+                  // GENERAL USER
+                  <>
+                    <Link href="/" className="en-link text-sm font-medium">
+                      Home
+                    </Link>
+
+                    {isLoggedIn && (
+                      <Link
+                        href="/My_Orders"
+                        className="en-link text-sm font-medium"
+                      >
+                        My Orders
+                      </Link>
+                    )}
+
+                    <Link
+                      href="/Components/HelpCenter"
+                      className="en-link text-sm font-medium"
+                    >
+                      Help Center
+                    </Link>
+
+                    {!isLoggedIn && (
+                      <Link
+                        href="/User_Profile/Login"
+                        className="en-link text-sm font-medium"
+                      >
+                        Signup
+                      </Link>
+                    )}
+                  </>
                 )}
-                {isLoggedIn && (
+                {/* {isLoggedIn && (
                   <Link
                     href="/User_Profile"
                     className="en-link text-sm font-medium"
                   >
                     Profile
                   </Link>
-                )}
+                )} */}
               </nav>
 
-              {/* Desktop search */}
+              {/* Desktop search
               <div className="hidden md:flex flex-1 max-w-md mx-auto">
                 <div className="en-search relative w-full rounded-full">
                   <span className="material-icons en-search-icon absolute left-3 top-1/2 -translate-y-1/2 text-lg">
@@ -248,27 +294,45 @@ export default function EcommerceNavbar() {
                     className="w-full bg-transparent rounded-full pl-10 pr-4 py-2 text-sm outline-none"
                   />
                 </div>
-              </div>
+              </div> */}
 
               {/* Desktop icons + More */}
-              <div className="hidden md:flex items-center gap-1 shrink-0">
-                <IconLink
-                  icon="favorite_border"
-                  href="/Wishlist"
-                  label="Wishlist"
-                  badge={3}
-                />
-                <IconLink
-                  icon="shopping_cart"
-                  href="/Add__to_Cart"
-                  label="Cart"
-                  badge={2}
-                />
-                <IconLink
-                  icon="person"
-                  href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"}
-                  label="Profile"
-                />
+              <div className="hidden md:flex items-center max-w-md ml-auto gap-1 shrink-0">
+                {["admin", "super_admin"].includes(authData?.user?.role) ? (
+                  // ADMIN AND SUPER ADMIN
+                  <>
+                    <IconLink
+                      icon="person"
+                      href="/User_Profile"
+                      label="Profile"
+                    />
+                  </>
+                ) : (
+                  // GENERAL USER
+                  <>
+                    <IconLink
+                      icon="favorite_border"
+                      href="/Wishlist"
+                      label="Wishlist"
+                      // badge={3}
+                    />
+
+                    <IconLink
+                      icon="shopping_cart"
+                      href="/Add__to_Cart"
+                      label="Cart"
+                      // badge={2}
+                    />
+
+                    <IconLink
+                      icon="person"
+                      href={
+                        isLoggedIn ? "/User_Profile" : "/User_Profile/Login"
+                      }
+                      label="Profile"
+                    />
+                  </>
+                )}
 
                 <div className="relative" ref={desktopMoreRef}>
                   <button
@@ -290,18 +354,40 @@ export default function EcommerceNavbar() {
                       onMouseLeave={() => setDesktopMoreOpen((o) => false)}
                       className="en-dropdown absolute right-0 mt-2 w-56 rounded-xl shadow-lg py-2 overflow-hidden"
                     >
-                      {MORE_LINKS.map((item) => (
+                      {/* morelinks */}
+                      {["admin", "super_admin"].includes(
+                        authData?.user?.role,
+                      ) ? (
+                        // Admin and Super Admin navigation
                         <Link
-                          key={item.label}
-                          href={item.href}
+                          href="/Admin"
+                          onClick={() => setMobileMoreOpen(false)}
                           className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
                         >
                           <span className="material-icons en-dropdown-icon text-[18px]">
-                            {item.icon}
+                            admin_panel_settings
                           </span>
-                          {item.label}
+                          Admin
                         </Link>
-                      ))}
+                      ) : (
+                        // Normal User navigation
+                        NAV_LINKS.filter((item) => item.href !== "/Admin").map(
+                          (item) => (
+                            <Link
+                              key={item.label}
+                              href={item.href}
+                              onClick={() => setMobileMoreOpen(false)}
+                              className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                            >
+                              <span className="material-icons en-dropdown-icon text-[18px]">
+                                {item.label === "Home" ? "home" : "person"}
+                              </span>
+                              {item.label}
+                            </Link>
+                          ),
+                        )
+                      )}
+
                       {isLoggedIn && (
                         <Link
                           href="/User_Profile"
@@ -325,6 +411,16 @@ export default function EcommerceNavbar() {
                           Logout
                         </button>
                       )}
+                      <Link
+                        href="/User_Profile/Login"
+                        onClick={() => setMobileMoreOpen(false)}
+                        className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                      >
+                        <span className="material-icons en-dropdown-icon text-[18px]">
+                          login
+                        </span>
+                        Login / Signup
+                      </Link>
                     </div>
                   )}
                 </div>
@@ -340,16 +436,21 @@ export default function EcommerceNavbar() {
                   <span className="material-icons text-2xl">search</span>
                 </button>
 
-                <Link
-                  href="/Add__to_Cart"
-                  className="en-icon-btn relative p-2 rounded-lg"
-                  aria-label="Cart"
-                >
-                  <span className="material-icons text-2xl">shopping_cart</span>
-                  <span className="en-badge absolute top-0.5 right-0.5 text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                    2
-                  </span>
-                </Link>
+                {authData?.user?.role === "user" && (
+                  <Link
+                    href="/Add__to_Cart"
+                    className="en-icon-btn relative p-2 rounded-lg"
+                    aria-label="Cart"
+                  >
+                    <span className="material-icons text-2xl">
+                      shopping_cart
+                    </span>
+
+                    <span className="en-badge absolute top-0.5 right-0.5 text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+                      2
+                    </span>
+                  </Link>
+                )}
 
                 <div className="relative" ref={mobileMoreRef}>
                   <button
@@ -361,90 +462,152 @@ export default function EcommerceNavbar() {
                   </button>
                   {mobileMoreOpen && (
                     <div className="en-dropdown absolute right-0 mt-2 w-56 rounded-xl shadow-lg py-2 overflow-hidden z-50">
-                      {/* Primary Navigation Links accessible on mobile */}
-                      {NAV_LINKS.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={() => setMobileMoreOpen(false)}
-                          className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                        >
-                          <span className="material-icons en-dropdown-icon text-[18px]">
-                            {item.label === "Home"
-                              ? "home"
-                              : "admin_panel_settings"}
-                          </span>
-                          {item.label}
-                        </Link>
-                      ))}
+                      {["admin", "super_admin"].includes(
+                        authData?.user?.role,
+                      ) ? (
+                        // ADMIN AND SUPER ADMIN LINKS
+                        <>
+                          <Link
+                            href="/Admin"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              admin_panel_settings
+                            </span>
+                            Admin
+                          </Link>
 
-                      <Link
-                        href="/Wishlist"
-                        onClick={() => setMobileMoreOpen(false)}
-                        className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                      >
-                        <span className="material-icons en-dropdown-icon text-[18px]">
-                          favorite_border
-                        </span>
-                        Wishlist
-                      </Link>
+                          <Link
+                            href="/Admin/Category_Management"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              category
+                            </span>
+                            Category Management
+                          </Link>
 
-                      <Link
-                        href="/Add__to_Cart"
-                        onClick={() => setMobileMoreOpen(false)}
-                        className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                      >
-                        <span className="material-icons en-dropdown-icon text-[18px]">
-                          shopping_cart
-                        </span>
-                        Cart
-                      </Link>
+                          <Link
+                            href="/User_Profile"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              person
+                            </span>
+                            User Profile
+                          </Link>
+                        </>
+                      ) : (
+                        // GENERAL USER LINKS
+                        <>
+                          <Link
+                            href="/"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              home
+                            </span>
+                            Home
+                          </Link>
 
-                      {isLoggedIn && (
-                        <Link
-                          href="/My_Orders"
-                          onClick={() => setMobileMoreOpen(false)}
-                          className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                        >
-                          <span className="material-icons en-dropdown-icon text-[18px]">
-                            receipt_long
-                          </span>
-                          My Orders
-                        </Link>
+                          <Link
+                            href="/Wishlist"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              favorite_border
+                            </span>
+                            Wishlist
+                          </Link>
+
+                          <Link
+                            href="/Add__to_Cart"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              shopping_cart
+                            </span>
+                            Cart
+                          </Link>
+
+                          {isLoggedIn && (
+                            <Link
+                              href="/My_Orders"
+                              onClick={() => setMobileMoreOpen(false)}
+                              className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                            >
+                              <span className="material-icons en-dropdown-icon text-[18px]">
+                                receipt_long
+                              </span>
+                              My Orders
+                            </Link>
+                          )}
+
+                          <Link
+                            href={
+                              isLoggedIn
+                                ? "/User_Profile"
+                                : "/User_Profile/Login"
+                            }
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              person
+                            </span>
+                            {isLoggedIn ? "User Profile" : "Account"}
+                          </Link>
+
+                          <div className="en-divider my-1" />
+
+                          <Link
+                            href="/Track_Order"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              local_shipping
+                            </span>
+                            Track Order
+                          </Link>
+
+                          <Link
+                            href="/Components/HelpCenter"
+                            onClick={() => setMobileMoreOpen(false)}
+                            className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                          >
+                            <span className="material-icons en-dropdown-icon text-[18px]">
+                              help_outline
+                            </span>
+                            Help Center
+                          </Link>
+
+                          {!isLoggedIn && (
+                            <Link
+                              href="/User_Profile/Login"
+                              onClick={() => setMobileMoreOpen(false)}
+                              className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
+                            >
+                              <span className="material-icons en-dropdown-icon text-[18px]">
+                                person
+                              </span>
+                              Signup
+                            </Link>
+                          )}
+                        </>
                       )}
 
-                      <Link
-                        href={
-                          isLoggedIn ? "/User_Profile" : "/User_Profile/Login"
-                        }
-                        onClick={() => setMobileMoreOpen(false)}
-                        className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                      >
-                        <span className="material-icons en-dropdown-icon text-[18px]">
-                          person
-                        </span>
-                        {isLoggedIn ? "User Profile" : "Account"}
-                      </Link>
-
-                      <div className="en-divider my-1" />
-
-                      {MORE_LINKS.map((item) => (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={() => setMobileMoreOpen(false)}
-                          className="en-dropdown-item flex items-center gap-3 px-4 py-2.5 text-sm"
-                        >
-                          <span className="material-icons en-dropdown-icon text-[18px]">
-                            {item.icon}
-                          </span>
-                          {item.label}
-                        </Link>
-                      ))}
-
+                      {/* LOGOUT - BOTH ADMIN AND GENERAL USER */}
                       {isLoggedIn && (
                         <>
                           <div className="en-divider my-1" />
+
                           <button
                             type="button"
                             onClick={() => {
@@ -502,31 +665,70 @@ export default function EcommerceNavbar() {
 
         {/* ---------- Mobile bottom quick links ---------- */}
         <nav className="en-bottombar md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around py-1.5">
-          <QuickLink
-            href="/"
-            icon="home"
-            label="Home"
-            active={pathname === "/"}
-          />
-          <QuickLink
-            href="/Admin"
-            icon="admin_panel_settings"
-            label="Admin"
-            active={pathname?.startsWith("/Admin")}
-          />
-          <QuickLink
-            href="/Add__to_Cart"
-            icon="shopping_cart"
-            label="Cart"
-            badge={2}
-            active={pathname === "/Add__to_Cart"}
-          />
-          <QuickLink
-            href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"}
-            icon="person"
-            label="Profile"
-            active={pathname?.startsWith("/User_Profile")}
-          />
+          {["admin", "super_admin"].includes(authData?.user?.role) ? (
+            // ADMIN AND SUPER ADMIN
+            <>
+              <QuickLink
+                href="/Admin"
+                icon="admin_panel_settings"
+                label="Admin"
+                active={pathname?.startsWith("/Admin")}
+              />
+
+              <QuickLink
+                href="/Admin/Category_Management"
+                icon="category"
+                label="Category Management"
+                active={pathname === "/Admin/Category_Management"}
+              />
+
+              <QuickLink
+                href="/Admin/Product_management"
+                icon="inventory_2"
+                label="Product Management"
+                active={pathname?.startsWith("/Admin/Product_management")}
+              />
+
+              <QuickLink
+                href="/Admin/Manage_Users_all"
+                icon="group"
+                label="Manage Users"
+                active={pathname?.startsWith("/Admin/Manage_Users_all")}
+              />
+
+              <QuickLink
+                href="/User_Profile"
+                icon="person"
+                label="Profile"
+                active={pathname?.startsWith("/User_Profile")}
+              />
+            </>
+          ) : (
+            // GENERAL USER
+            <>
+              <QuickLink
+                href="/"
+                icon="home"
+                label="Home"
+                active={pathname === "/"}
+              />
+
+              <QuickLink
+                href="/Add__to_Cart"
+                icon="shopping_cart"
+                label="Cart"
+                badge={2}
+                active={pathname === "/Add__to_Cart"}
+              />
+
+              <QuickLink
+                href={isLoggedIn ? "/User_Profile" : "/User_Profile/Login"}
+                icon="person"
+                label="Profile"
+                active={pathname?.startsWith("/User_Profile")}
+              />
+            </>
+          )}
         </nav>
       </div>
     </>

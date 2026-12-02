@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-const API = "https://urbenmart-backend.onrender.com/admin_managements";
+const API = "http://localhost:5000/admin_managements";
 
 export default function User_Management() {
   const [Users, setUsers] = useState([]);
@@ -121,13 +121,9 @@ export default function User_Management() {
           confirmPassword: FormData.confirmPassword,
           //   role: FormData.role,
         };
-        await axios.post(
-          `https://urbenmart-backend.onrender.com/auth/signup_user`,
-          signupData,
-          {
-            withCredentials: true,
-          },
-        );
+        await axios.post(`http://localhost:5000/auth/signup_user`, signupData, {
+          withCredentials: true,
+        });
 
         setMessage("User added successfully");
       }
@@ -248,7 +244,7 @@ export default function User_Management() {
                   </td>
                 </tr>
               ) : (
-                Users.map((item) => (
+                Filtered_Users.map((item) => (
                   <tr key={item._id} className="transition hover:bg-blue-50/40">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">

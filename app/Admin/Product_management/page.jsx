@@ -992,7 +992,7 @@ export default function ProductManagementPage({ products: initialProducts }) {
                     {viewingProduct.stock ?? 0}
                   </span>
                 </div>
-                <div>
+                {/* <div>
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">
                     Rating
                   </span>
@@ -1002,7 +1002,7 @@ export default function ProductManagementPage({ products: initialProducts }) {
                     </span>
                     {viewingProduct.rating ?? 0}
                   </span>
-                </div>
+                </div> */}
                 <div>
                   <span className="text-[10px] font-bold text-slate-400 uppercase block">
                     Status

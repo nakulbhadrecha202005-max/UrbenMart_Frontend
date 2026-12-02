@@ -1,10 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 
-import { Fetch_Products, checkAuth } from "../../../API/page";
+import {
+  Fetch_Products,
+  checkAuth,
+  Add_To_Cart,
+  isSizeRequiredForProduct,
+  getAvailableSizes,
+} from "../../../API/page";
 import Order_Confirm from "@/app/Order_Confirm/page";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,8 +18,11 @@ import { Suspense } from "react";
 function Product_Containers_Display_2() {
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
+  const queryClient = useQueryClient();
 
   const [selectedSize, setSelectedSize] = useState("");
+  const [sizeError, setSizeError] = useState("");
+  const [cartFeedback, setCartFeedback] = useState({ type: "", text: "" });
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [activeSection, setActiveSection] = useState("description");
@@ -155,6 +164,29 @@ function Product_Containers_Display_2() {
 
   // Stock check
   const inStock = Number(product.stock) > 0;
+  const requiresSize = isSizeRequiredForProduct(product);
+  const availableSizes = getAvailableSizes(product);
+
+  const addToCartMutation = useMutation({
+    mutationFn: Add_To_Cart,
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["cart", authData?.user?._id],
+      });
+      setCartFeedback({
+        type: "success",
+        text: requiresSize
+          ? `Added to cart (Size: ${selectedSize}).`
+          : "Added to cart successfully.",
+      });
+    },
+    onError: (err) => {
+      setCartFeedback({
+        type: "error",
+        text: err?.message || "Failed to add product to cart.",
+      });
+    },
+  });
 
   // Quantity Handlers
   const decreaseQuantity = () => {
@@ -173,9 +205,23 @@ function Product_Containers_Display_2() {
 
   // Add to cart handler
   const handleAddToCart = () => {
-    console.log("Add To Cart", {
+    setCartFeedback({ type: "", text: "" });
+    if (!authData?.user?._id) {
+      setShowLoginModal(true);
+      return;
+    }
+    if (requiresSize && !selectedSize) {
+      setSizeError(
+        "Please select a size before adding this item to your cart.",
+      );
+      return;
+    }
+    setSizeError("");
+    addToCartMutation.mutate({
+      userId: authData.user._id,
       productId: product._id,
-      quantity: quantity,
+      quantity,
+      size: requiresSize ? selectedSize : null,
     });
   };
 
@@ -186,6 +232,11 @@ function Product_Containers_Display_2() {
 
   // Gate Buy Now behind authentication
   const handleBuyNowClick = async () => {
+    if (requiresSize && !selectedSize) {
+      setSizeError("Please select a size before placing your order.");
+      return;
+    }
+    setSizeError("");
     if (address.pincode.trim() === "" || address.pincode.trim().length < 6) {
       alert("Pincode should not be empty or less then 6 digits");
       return;
@@ -235,7 +286,10 @@ function Product_Containers_Display_2() {
     }));
     setShowOrder(true);
   };
-
+  if (requiresSize && !selectedSize) {
+    setSizeError("Please select a size before adding this item to your cart.");
+    return;
+  }
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Failed to fetch products.</p>;
   if (!product) return <p>Product not found.</p>;
@@ -336,13 +390,15 @@ function Product_Containers_Display_2() {
                       <button
                         type="button"
                         onClick={handleAddToCart}
-                        disabled={!inStock}
+                        disabled={!inStock || addToCartMutation.isPending}
                         className="flex-1 bg-[#ff9f00] text-white py-3 px-4 rounded-sm font-semibold hover:bg-[#f39c00] active:scale-[0.99] disabled:bg-gray-300 disabled:cursor-not-allowed transition-all shadow-sm flex items-center justify-center gap-2"
                       >
                         <span className="material-symbols-outlined text-lg">
                           shopping_cart
                         </span>
-                        ADD TO CART
+                        {addToCartMutation.isPending
+                          ? "ADDING..."
+                          : "ADD TO CART"}
                       </button>
 
                       {/* VIEW GALLERY BUTTON */}
@@ -359,6 +415,17 @@ function Product_Containers_Display_2() {
                         </button>
                       )}
                     </div>
+                    {cartFeedback.text && (
+                      <p
+                        className={`mt-2 text-xs font-semibold ${
+                          cartFeedback.type === "error"
+                            ? "text-red-600"
+                            : "text-emerald-700"
+                        }`}
+                      >
+                        {cartFeedback.text}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -470,20 +537,21 @@ function Product_Containers_Display_2() {
                 </div>
               )}
 
-              {["cloths", "footware"].includes(
-                product?.category?.toLowerCase(),
-              ) && (
+              {requiresSize && (
                 <div className="mt-4">
                   <h3 className="mb-3 text-sm font-semibold text-gray-800">
-                    Select Size
+                    Select Size <span className="text-red-500">*</span>
                   </h3>
 
                   <div className="flex flex-wrap gap-3">
-                    {["S", "M", "L", "XL", "XXL"].map((size) => (
+                    {availableSizes.map((size) => (
                       <button
                         key={size}
                         type="button"
-                        onClick={() => setSelectedSize(size)}
+                        onClick={() => {
+                          setSelectedSize(size);
+                          setSizeError("");
+                        }}
                         className={`h-11 min-w-11 rounded-md border px-3 text-sm font-medium ${
                           selectedSize === size
                             ? "border-black bg-black text-white"
@@ -504,6 +572,12 @@ function Product_Containers_Display_2() {
                       {selectedSize || "None"}
                     </span>
                   </div>
+
+                  {sizeError && (
+                    <p className="mt-2 text-xs font-semibold text-red-600">
+                      {sizeError}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -729,7 +803,11 @@ function Product_Containers_Display_2() {
       {/* Order Confirm Modal — shown only when authenticated */}
       {showOrder && product && (
         <Order_Confirm
-          product={{ ...product, quantity, selectedSize }}
+          product={{
+            ...product,
+            quantity,
+            selectedSize: requiresSize ? selectedSize : null,
+          }}
           user={authData?.user?.email || null}
           address={address}
           onClose={() => setShowOrder(false)}

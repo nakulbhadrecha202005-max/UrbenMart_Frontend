@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   checkAuth,
@@ -10,10 +10,24 @@ import {
   Confirm_Order,
 } from "../API/page";
 import Link from "next/link";
+import Order_Confirm from "../Order_Confirm/page";
 
 const Page = () => {
   //update data
   const queryClient = useQueryClient();
+  const [selectedCartItem, setSelectedCartItem] = useState(null);
+  const [guestCart, setGuestCart] = useState([]);
+  const [isCartEmpty, setIsCartEmpty] = useState(true);
+  const [showLoginAlert, setShowLoginAlert] = useState(false);
+
+  const [guestCartLoaded, setGuestCartLoaded] = useState(false);
+
+  useEffect(() => {
+    const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
+
+    setGuestCart(Array.isArray(savedCart) ? savedCart : []);
+    setGuestCartLoaded(true);
+  }, []);
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   const { data: authData, isLoading: authLoading } = useQuery({
@@ -34,6 +48,22 @@ const Page = () => {
     queryFn: () => Get_Cart(userId),
     enabled: !!userId,
   });
+
+  console.log("cart data", data);
+
+  const cartItems = userId ? data?.data?.items || [] : guestCart;
+
+  useEffect(() => {
+    if (
+      authLoading ||
+      (!userId && !guestCartLoaded) ||
+      (userId && cartLoading)
+    ) {
+      return;
+    }
+
+    setIsCartEmpty(cartItems.length === 0);
+  }, [authLoading, userId, guestCartLoaded, cartLoading, cartItems.length]);
 
   // ── Update quantity ───────────────────────────────────────────────────────
   const updateQuantityMutation = useMutation({
@@ -68,6 +98,8 @@ const Page = () => {
   const [paymentType, setPaymentType] = useState("COD");
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
+  const [isSubmittingCheckout, setIsSubmittingCheckout] = useState(false);
+  const [showOrder, setShowOrder] = useState(false);
 
   // ── Place order mutation (used per cart item) ─────────────────────────────
   const placeOrderMutation = useMutation({
@@ -79,17 +111,41 @@ const Page = () => {
     setCheckoutAddress((prev) => ({ ...prev, [name]: value }));
   };
 
+  const clearOrderedCartItems = async (itemsToClear) => {
+    for (const item of itemsToClear) {
+      const productId =
+        item?.productId?._id ||
+        (typeof item?.productId === "string" ? item.productId : null) ||
+        item?._id;
+      if (!productId) continue;
+
+      try {
+        await deleteCartMutation.mutateAsync({
+          userId,
+          productId,
+        });
+      } catch (err) {
+        console.error("Failed to remove cart item:", productId, err);
+      }
+    }
+
+    queryClient.invalidateQueries({ queryKey: ["cart", userId] });
+    queryClient.invalidateQueries({ queryKey: ["myOrders"] });
+    queryClient.invalidateQueries({ queryKey: ["adminOrders"] });
+  };
+
   const handleCheckoutSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmittingCheckout) return;
     setCheckoutError("");
+    setCheckoutSuccess(false);
 
-    const cartItems = data?.data?.items || [];
+    const cartItems = userId ? data?.data?.items || [] : guestCart;
     if (cartItems.length === 0) {
       setCheckoutError("Your cart is empty.");
       return;
     }
 
-    // Basic address validation before sending
     const { street, city, state, country, pincode, mobileNo } = checkoutAddress;
     if (!street || !city || !state || !country || !pincode || !mobileNo) {
       setCheckoutError("Please fill in all address fields.");
@@ -104,73 +160,79 @@ const Page = () => {
       return;
     }
 
-    // Place one order per cart item sequentially
-    // If any order fails, stop and show an error (no cart clearing)
+    // If UPI, open your existing working Order_Confirm modal for the item
+    if (paymentType === "UPI") {
+      const firstItem = cartItems[0];
+      if (!firstItem?.productId?._id) return;
+
+      setSelectedCartItem({
+        ...firstItem.productId,
+        quantity: firstItem.quantity, // <-- Keep as `quantity` so Order_Confirm reads it
+        selectedSize: firstItem.size || null,
+      });
+      setShowOrder(true);
+      return;
+    }
+
+    // Cash on Delivery (matches Order_Confirm payload schema)
+    const orderedItems = [];
+    setIsSubmittingCheckout(true);
     try {
       for (const item of cartItems) {
         const product = item.productId;
-        if (!product || !product._id) continue;
+        if (!product?._id) continue;
 
-        const price =
+        const unitPrice =
           product.discountPrice > 0 && product.discountPrice < product.price
             ? product.discountPrice
             : product.price;
 
         const orderPayload = {
-          // userId is NOT sent — backend reads it from the JWT token
           productId: product._id,
           quantity: item.quantity,
-          Address: checkoutAddress,
-          paymentType: paymentType,
-          totalAmount: price * item.quantity,
+          size: item.size || null,
+          Address: checkoutAddress, // <-- Capital 'A' to match backend
+          paymentType: "COD",
+          paymentStatus: "Pending",
+          orderStatus: "Placed",
+          totalAmount: unitPrice * item.quantity,
         };
 
         await placeOrderMutation.mutateAsync(orderPayload);
+        orderedItems.push(item);
       }
 
-      // All orders placed successfully — now clear the cart
-      // Delete each item individually
-      for (const item of cartItems) {
-        const product = item.productId;
-        if (!product || !product._id) continue;
-        try {
-          await deleteCartMutation.mutateAsync({
-            userId,
-            productId: product._id,
-          });
-        } catch {
-          // Best-effort cart clearing — not critical
-        }
-      }
-
-      // Invalidate relevant queries so UI refreshes
-      queryClient.invalidateQueries({ queryKey: ["cart", userId] });
-      queryClient.invalidateQueries({ queryKey: ["myOrders"] });
-      queryClient.invalidateQueries({ queryKey: ["adminOrders"] });
-
+      await clearOrderedCartItems(orderedItems);
       setCheckoutSuccess(true);
     } catch (err) {
-      // Order failed — do NOT clear cart
+      if (orderedItems.length > 0) {
+        await clearOrderedCartItems(orderedItems);
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["cart", userId] });
+      }
       setCheckoutError(
-        err?.message || "Failed to place order. Please try again.",
+        err?.response?.data?.message ||
+          err?.message ||
+          "Failed to place order. Please try again.",
       );
+    } finally {
+      setIsSubmittingCheckout(false);
     }
   };
-
   // ── Render guards ─────────────────────────────────────────────────────────
   if (authLoading || (userId && cartLoading)) {
     return <p className="p-6 text-center">Loading cart...</p>;
   }
 
-  if (!userId) {
-    return <p className="p-6 text-center">Please log in to view your cart.</p>;
-  }
+  // if (!userId) {
+  //   return <p className="p-6 text-center">Please log in to view your cart.</p>;
+  // }
 
   if (isError) {
     return <p className="p-6 text-center text-red-600">{error.message}</p>;
   }
 
-  const cartItems = data?.data?.items || [];
+  // const cartItems = data?.data?.items || [];
 
   // Calculate total using discounted price when available
   const subtotal = cartItems.reduce((total, item) => {
@@ -189,7 +251,27 @@ const Page = () => {
   );
 
   const isCheckoutPending =
-    placeOrderMutation.isPending || deleteCartMutation.isPending;
+    isSubmittingCheckout ||
+    placeOrderMutation.isPending ||
+    deleteCartMutation.isPending;
+
+  const handleRemoveCartItem = (item) => {
+    if (userId) {
+      // Logged-in user: remove from MongoDB
+      deleteCartMutation.mutate({
+        userId: userId,
+        productId: item.productId._id,
+      });
+    } else {
+      // Guest user: remove from localStorage
+      const updatedCart = guestCart.filter(
+        (cartItem) => cartItem.productId._id !== item.productId._id,
+      );
+
+      localStorage.setItem("cart", JSON.stringify(updatedCart));
+      setGuestCart(updatedCart);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6">
@@ -226,7 +308,7 @@ const Page = () => {
 
                 return (
                   <div
-                    key={item._id}
+                    key={`${item.productId?._id}-${item.size || "no-size"}`}
                     className="flex gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5"
                   >
                     <Link
@@ -248,6 +330,12 @@ const Page = () => {
                       <p className="mt-1 text-sm text-gray-500">
                         Brand: {product.brand}
                       </p>
+
+                      {item.size && (
+                        <p className="mt-1 inline-flex w-fit items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                          Size: {item.size}
+                        </p>
+                      )}
 
                       <div className="mt-3 flex flex-wrap items-center gap-2">
                         <span className="text-lg font-bold text-gray-900">
@@ -315,13 +403,8 @@ const Page = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => {
-                            deleteCartMutation.mutate({
-                              userId,
-                              productId: item.productId._id,
-                            });
-                          }}
-                          disabled={deleteCartMutation.isPending}
+                          onClick={() => handleRemoveCartItem(item)}
+                          disabled={!!userId && deleteCartMutation.isPending}
                           className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
                           <span className="material-icons">delete_outline</span>
@@ -393,6 +476,11 @@ const Page = () => {
                   type="button"
                   className="mt-3 w-full rounded-lg bg-orange-500 px-4 py-3 font-semibold text-white transition hover:bg-orange-600"
                   onClick={() => {
+                    if (!userId) {
+                      setShowLoginAlert(true);
+                      return;
+                    }
+
                     setCheckoutError("");
                     setCheckoutSuccess(false);
                     setShowCheckout(true);
@@ -405,7 +493,39 @@ const Page = () => {
           </div>
         )}
       </div>
+      {showLoginAlert && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-sm rounded-xl bg-white p-6 text-center shadow-xl">
+            <span className="material-icons text-5xl text-orange-500">
+              lock
+            </span>
 
+            <h2 className="mt-3 text-xl font-bold text-gray-800">
+              Login Required
+            </h2>
+
+            <p className="mt-2 text-sm text-gray-600">
+              Please log in first to place your order.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                onClick={() => setShowLoginAlert(false)}
+                className="w-1/2 rounded-lg border border-gray-300 px-4 py-2 text-gray-700"
+              >
+                Cancel
+              </button>
+
+              <Link
+                href="/User_Profile/Login"
+                className="w-1/2 rounded-lg bg-orange-500 px-4 py-2 font-semibold text-white hover:bg-orange-600"
+              >
+                Login
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
       {/* ── Checkout Modal ──────────────────────────────────────────────── */}
       {showCheckout && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
@@ -570,6 +690,24 @@ const Page = () => {
             )}
           </div>
         </div>
+      )}
+      {showOrder && selectedCartItem && (
+        <Order_Confirm
+          paymentType={paymentType}
+          product={selectedCartItem}
+          cartItems={cartItems}
+          cartSubtotal={subtotal}
+          user={authData?.user?.email || null}
+          address={checkoutAddress}
+          onClose={() => {
+            setShowOrder(false);
+            setSelectedCartItem(null);
+          }}
+          onConfirmOrder={async () => {
+            await clearOrderedCartItems(cartItems);
+            setCheckoutSuccess(true);
+          }}
+        />
       )}
     </div>
   );

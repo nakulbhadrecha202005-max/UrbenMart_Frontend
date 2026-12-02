@@ -29,6 +29,7 @@ import ReCAPTCHA from "react-google-recaptcha";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { login, signup } from "@/app/API/page";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MOBILE_RE = /^[0-9]{10}$/;
@@ -294,9 +295,17 @@ function LoginPanel({ onSwitch }) {
 
     try {
       const res = await login(data);
-      // console.log("Login Response : ", res);
+      console.log("Login Response : ", res?.data?.user?.role);
       setSubmitted(true);
-      router.push("/");
+      if (res?.data?.user?.role === "user") {
+        router.push("/");
+      }
+      if (res?.data?.user?.role === "admin") {
+        router.push("/Admin");
+      }
+      if (res?.data?.user?.role === "super_admin") {
+        router.push("/Admin");
+      }
     } catch (error) {
       const status = error.response?.status;
       let message = "";
@@ -401,9 +410,9 @@ function LoginPanel({ onSwitch }) {
             />
             Remember me
           </label>
-          <a href="#" className="af-link text-sm font-medium">
+          <Link href="/ForgotPassword" className="af-link text-sm font-medium">
             Forgot password?
-          </a>
+          </Link>
         </div>
 
         <button

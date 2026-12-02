@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, Suspense } from "react";
+import { useEffect, useState, useMemo, useRef, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -38,7 +38,11 @@ function TrackOrderContent() {
   const searchParams = useSearchParams();
   const queryOrderId = searchParams.get("orderId");
 
-  const [selectedOrderId, setSelectedOrderId] = useState(queryOrderId || "");
+  const [selectedOrderId, setSelectedOrderId] = useState(
+    queryOrderId ? String(queryOrderId) : ""
+  );
+  const hasClickedOrderRef = useRef(false);
+  const prevQueryOrderIdRef = useRef(queryOrderId ? String(queryOrderId) : "");
   const [copiedId, setCopiedId] = useState(false);
   const [searchFilter, setSearchFilter] = useState("");
 
@@ -82,20 +86,44 @@ function TrackOrderContent() {
     return Array.isArray(ordersData?.data) ? ordersData.data : [];
   }, [ordersData]);
 
-  // Set selected order if none selected or query param changes
+  // Sync selectedOrderId with URL ?orderId= or fall back to first order once loaded
   useEffect(() => {
-    if (queryOrderId) {
-      setSelectedOrderId(queryOrderId);
-    } else if (!selectedOrderId && orders.length > 0) {
-      setSelectedOrderId(orders[0]._id);
-    }
-  }, [queryOrderId, orders, selectedOrderId]);
+    let cancelled = false;
+    const nextQueryId = queryOrderId ? String(queryOrderId) : "";
+
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      if (nextQueryId && nextQueryId !== prevQueryOrderIdRef.current) {
+        prevQueryOrderIdRef.current = nextQueryId;
+        setSelectedOrderId(nextQueryId);
+        return;
+      }
+      prevQueryOrderIdRef.current = nextQueryId;
+      if (!nextQueryId && !hasClickedOrderRef.current && orders.length > 0) {
+        setSelectedOrderId((prev) => prev || String(orders[0]._id));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [queryOrderId, orders]);
+
+  const handleSelectOrder = (order) => {
+    const nextId = String(order._id);
+    hasClickedOrderRef.current = true;
+    prevQueryOrderIdRef.current = nextId;
+    setSelectedOrderId(nextId);
+    router.replace(`/Track_Order?orderId=${nextId}`, { scroll: false });
+  };
 
   // Find active selected order
   const activeOrder = useMemo(() => {
     if (!orders.length) return null;
     if (selectedOrderId) {
-      const found = orders.find((o) => String(o._id) === String(selectedOrderId));
+      const found = orders.find(
+        (o) => String(o._id) === String(selectedOrderId)
+      );
       if (found) return found;
     }
     return orders[0];
@@ -344,17 +372,20 @@ function TrackOrderContent() {
               {/* Order Cards List */}
               <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-1">
                 {filteredOrders.map((order) => {
-                  const isSelected = String(order._id) === String(activeOrder?._id);
+                  const isSelected =
+                    String(order._id) ===
+                    String(selectedOrderId || activeOrder?._id || "");
                   const isOrderCancelled = order.orderStatus === "Cancelled";
 
                   return (
                     <button
                       key={order._id}
                       type="button"
-                      onClick={() => setSelectedOrderId(order._id)}
+                      onClick={() => handleSelectOrder(order)}
+                      aria-pressed={isSelected}
                       className={`w-full text-left p-3.5 rounded-2xl transition-all border flex items-center gap-3 ${
                         isSelected
-                          ? "bg-[#3a405a] text-white border-[#3a405a] shadow-md scale-[1.01]"
+                          ? "bg-[#3a405a] text-white border-[#3a405a] shadow-md scale-[1.01] ring-2 ring-[#aec5eb]"
                           : "bg-slate-50/70 hover:bg-slate-100/80 text-slate-700 border-slate-200/80"
                       }`}
                     >
