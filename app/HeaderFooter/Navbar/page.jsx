@@ -91,7 +91,7 @@ export default function EcommerceNavbar() {
   const handleLogout = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:5000/logout",
+        "https://urbenmart-backend.onrender.com/logout",
         {},
         { withCredentials: true },
       );

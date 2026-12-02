@@ -19,7 +19,7 @@ const ForgotPassword = () => {
     }
     try {
       const response = await axios.post(
-        "http://localhost:5000/forgot-password",
+        "https://urbenmart-backend.onrender.com/forgot-password",
         {
           email: email,
         },

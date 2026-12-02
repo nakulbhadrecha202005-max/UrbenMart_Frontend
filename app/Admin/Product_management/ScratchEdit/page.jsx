@@ -29,7 +29,7 @@ function EditProductForm() {
   const Fetch_Categories = async () => {
     try {
       const response = await axios.get(
-        "http://localhost:5000/admin_managements/Get_category",
+        "https://urbenmart-backend.onrender.com/admin_managements/Get_category",
         {
           withCredentials: true,
         },

@@ -128,7 +128,7 @@ export default function Order_Confirm({
 
         // 1. Create Razorpay order from backend
         const { data } = await axios.post(
-          "http://localhost:5000/Order/orders",
+          "https://urbenmart-backend.onrender.com/Order/orders",
           orderInitPayload,
           {
             withCredentials: true,
@@ -165,7 +165,7 @@ export default function Order_Confirm({
                   if (!itemProduct?._id) continue;
 
                   const verification = await axios.post(
-                    "http://localhost:5000/Order/verify",
+                    "https://urbenmart-backend.onrender.com/Order/verify",
                     {
                       ...response,
                       productId: itemProduct._id,
@@ -197,7 +197,7 @@ export default function Order_Confirm({
               } else {
                 // Single-product flow
                 const verification = await axios.post(
-                  "http://localhost:5000/Order/verify",
+                  "https://urbenmart-backend.onrender.com/Order/verify",
                   {
                     ...response,
 
@@ -488,7 +488,9 @@ export default function Order_Confirm({
             disabled={isPending || upiPending || isSubmitting}
             className="w-1/2 rounded-xl bg-emerald-700 py-3 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isPending || upiPending || isSubmitting ? "Placing…" : "Confirm Order"}
+            {isPending || upiPending || isSubmitting
+              ? "Placing…"
+              : "Confirm Order"}
           </button>
         </div>
       </div>

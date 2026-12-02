@@ -33,7 +33,7 @@ export default function Edit_userProfile() {
 
     try {
       const response = await axios.put(
-        "http://localhost:5000/User_Profile/Update_Profile",
+        "https://urbenmart-backend.onrender.com/User_Profile/Update_Profile",
         {
           id: authData?.user?._id,
           role: authData?.user?.role,

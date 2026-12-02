@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api_url = axios.create({
-  baseURL: "http://localhost:5000",
+  baseURL: "https://urbenmart-backend.onrender.com",
   withCredentials: true,
 });
 

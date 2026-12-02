@@ -45,7 +45,7 @@ export default function UserProfilePage() {
     try {
       setLoggingOut(true);
       const res = await axios.post(
-        "http://localhost:5000/logout",
+        "https://urbenmart-backend.onrender.com/logout",
         {},
         { withCredentials: true },
       );
