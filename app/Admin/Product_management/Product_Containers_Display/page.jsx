@@ -286,10 +286,10 @@ function Product_Containers_Display_2() {
     }));
     setShowOrder(true);
   };
-  if (requiresSize && !selectedSize) {
-    setSizeError("Please select a size before adding this item to your cart.");
-    return;
-  }
+  // if (requiresSize && !selectedSize) {
+  //   setSizeError("Please select a size before adding this item to your cart.");
+  //   return;
+  // }
   if (isLoading) return <p>Loading...</p>;
   if (isError) return <p>Failed to fetch products.</p>;
   if (!product) return <p>Product not found.</p>;
@@ -328,11 +328,10 @@ function Product_Containers_Display_2() {
                           key={img._id || index}
                           type="button"
                           onClick={() => setSelectedImage(index)}
-                          className={`relative w-14 h-14 border rounded flex-shrink-0 p-1 transition-all ${
-                            selectedImage === index
+                          className={`relative w-14 h-14 border rounded flex-shrink-0 p-1 transition-all ${selectedImage === index
                               ? "border-orange-500 ring-2 ring-orange-500/20"
                               : "border-gray-200 hover:border-gray-400"
-                          }`}
+                            }`}
                         >
                           <img
                             src={img.url || "Not Image Found URL not working"}
@@ -361,9 +360,9 @@ function Product_Containers_Display_2() {
                         }
                         alt={product.title}
                         className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-200"
-                        // onError={(e) => {
-                        //     e.currentTarget.src = "/fallback-product.png";
-                        // }}
+                      // onError={(e) => {
+                      //     e.currentTarget.src = "/fallback-product.png";
+                      // }}
                       />
 
                       {/* Quick Overlay Badge for Mobile */}
@@ -417,11 +416,10 @@ function Product_Containers_Display_2() {
                     </div>
                     {cartFeedback.text && (
                       <p
-                        className={`mt-2 text-xs font-semibold ${
-                          cartFeedback.type === "error"
+                        className={`mt-2 text-xs font-semibold ${cartFeedback.type === "error"
                             ? "text-red-600"
                             : "text-emerald-700"
-                        }`}
+                          }`}
                       >
                         {cartFeedback.text}
                       </p>
@@ -552,11 +550,10 @@ function Product_Containers_Display_2() {
                           setSelectedSize(size);
                           setSizeError("");
                         }}
-                        className={`h-11 min-w-11 rounded-md border px-3 text-sm font-medium ${
-                          selectedSize === size
+                        className={`h-11 min-w-11 rounded-md border px-3 text-sm font-medium ${selectedSize === size
                             ? "border-black bg-black text-white"
                             : "border-gray-300 text-gray-700 hover:border-black"
-                        }`}
+                          }`}
                       >
                         {size}
                       </button>
@@ -736,22 +733,20 @@ function Product_Containers_Display_2() {
             <div className="border-b border-gray-200 flex">
               <button
                 onClick={() => setActiveSection("description")}
-                className={`px-5 sm:px-7 py-4 font-semibold text-sm ${
-                  activeSection === "description"
+                className={`px-5 sm:px-7 py-4 font-semibold text-sm ${activeSection === "description"
                     ? "text-blue-600 border-b-2 border-blue-600"
                     : "text-gray-600 hover:text-gray-900"
-                }`}
+                  }`}
               >
                 Description
               </button>
 
               <button
                 onClick={() => setActiveSection("specifications")}
-                className={`px-5 sm:px-7 py-4 font-semibold text-sm ${
-                  activeSection === "specifications"
+                className={`px-5 sm:px-7 py-4 font-semibold text-sm ${activeSection === "specifications"
                     ? "text-blue-600 border-b-2 border-blue-600"
                     : "text-gray-600 hover:text-gray-900"
-                }`}
+                  }`}
               >
                 Specifications
               </button>
